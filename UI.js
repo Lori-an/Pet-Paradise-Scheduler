@@ -4,6 +4,7 @@ class UI {
     this.kernel = kernel;
     this.view = "OS";
     this.bind();
+    this.updateViewSwitch();
     this.render();
   }
 
@@ -517,6 +518,17 @@ class UI {
       k.finished
         ? "All processes have completed."
         : "Select a Gantt chart block to inspect what happened.";
+  }
+    updateViewSwitch() {
+    this.el("os-view").classList.toggle(
+      "active",
+      this.view === "OS"
+    );
+  
+    this.el("story-view").classList.toggle(
+      "active",
+      this.view === "Story"
+    );
   }
 }
 
