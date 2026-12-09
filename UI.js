@@ -45,24 +45,30 @@ class UI {
       this.render();
     });
 
-    this.el("toggle").addEventListener("click", () => {
-      this.view = this.view === "OS" ? "Story" : "OS";
-      this.el("toggle").textContent = `View: ${this.view}`;
-      this.render();
-    });
-
+    
     // Edit existing processes
     this.el("os-view").addEventListener("click", () => {
       this.view = "OS";
       this.updateViewSwitch();
       this.render();
     });
-  
+
     this.el("story-view").addEventListener("click", () => {
       this.view = "Story";
       this.updateViewSwitch();
       this.render();
     });
+
+    // Apply changes to existing processes
+    this.el("apply-process-edits").addEventListener("click", () => {
+      const edits = this.kernel.processDefinitions
+        .filter(p => ["P1", "P2", "P3"].includes(p.pid))
+        .map(p => ({
+          pid: p.pid,
+          name: this.el(`edit-${p.pid}-name`).value.trim(),
+          arrival: Number(this.el(`edit-${p.pid}-arrival`).value),
+          cpuBurst: Number(this.el(`edit-${p.pid}-burst`).value)
+        }));
 
       if (edits.some(p =>
         !p.name ||
@@ -79,6 +85,7 @@ class UI {
       this.kernel.updateProcessDefinitions(edits);
       this.render();
     });
+
 
     // Create a new process
     this.el("create-process").addEventListener("click", () => {
