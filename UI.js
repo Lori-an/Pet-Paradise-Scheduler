@@ -51,13 +51,17 @@ class UI {
     });
 
     // Edit existing processes
-    this.el("apply-process-edits").addEventListener("click", () => {
-      const edits = ["P1", "P2", "P3"].map(pid => ({
-        pid,
-        name: this.el(`edit-${pid}-name`).value.trim(),
-        arrival: Number(this.el(`edit-${pid}-arrival`).value),
-        cpuBurst: Number(this.el(`edit-${pid}-burst`).value)
-      }));
+    this.el("os-view").addEventListener("click", () => {
+      this.view = "OS";
+      this.updateViewSwitch();
+      this.render();
+    });
+  
+    this.el("story-view").addEventListener("click", () => {
+      this.view = "Story";
+      this.updateViewSwitch();
+      this.render();
+    });
 
       if (edits.some(p =>
         !p.name ||
