@@ -1,22 +1,56 @@
+
 class UI {
-  constructor(kernel) { this.kernel = kernel; this.view = "OS"; this.bind(); this.render(); }
-  el(id) { return document.getElementById(id); }
-  esc(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+  constructor(kernel) {
+    this.kernel = kernel;
+    this.view = "OS";
+    this.bind();
+    this.render();
+  }
+
+  el(id) {
+    return document.getElementById(id);
+  }
+
+  esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[c]));
+  }
+
   bind() {
-    this.el("step").addEventListener("click", () => { this.pause(); this.kernel.tick(); this.render(); });
-    this.el("start").addEventListener("click", () => this.start()); this.el("pause").addEventListener("click", () => this.pause());
+    this.el("step").addEventListener("click", () => {
+      this.pause();
+      this.kernel.tick();
+      this.render();
+    });
+
+    this.el("start").addEventListener("click", () => this.start());
+    this.el("pause").addEventListener("click", () => this.pause());
+
     this.el("reset").addEventListener("click", () => {
       this.pause();
       this.kernel.reset();
       this.render();
     });
+
     this.el("algorithm").addEventListener("change", () => {
       this.pause();
       this.kernel.algorithm = this.el("algorithm").value;
       this.kernel.reset();
       this.render();
     });
-    this.el("toggle").addEventListener("click", () => { this.view = this.view === "OS" ? "Story" : "OS"; this.el("toggle").textContent = `View: ${this.view}`; this.render(); });
+
+    this.el("toggle").addEventListener("click", () => {
+      this.view = this.view === "OS" ? "Story" : "OS";
+      this.el("toggle").textContent = `View: ${this.view}`;
+      this.render();
+    });
+
+    // Edit existing processes
     this.el("apply-process-edits").addEventListener("click", () => {
       const edits = ["P1", "P2", "P3"].map(pid => ({
         pid,
@@ -40,14 +74,20 @@ class UI {
       this.kernel.updateProcessDefinitions(edits);
       this.render();
     });
+
+    // Create a new process
     this.el("create-process").addEventListener("click", () => {
       const name = this.el("new-name").value.trim() || "New patient";
       const arrival = Number(this.el("new-arrival").value);
       const burst = Number(this.el("new-burst").value);
       const parent = this.el("parent-process").value || null;
 
-      if (!Number.isInteger(arrival) || arrival < 0 ||
-        !Number.isInteger(burst) || burst < 1) {
+      if (
+        !Number.isInteger(arrival) ||
+        arrival < 0 ||
+        !Number.isInteger(burst) ||
+        burst < 1
+      ) {
         alert("Arrival Time must be 0 or higher, and CPU Burst Time must be at least 1.");
         return;
       }
@@ -55,15 +95,86 @@ class UI {
       this.kernel.createProcess(name, arrival, burst, parent);
       this.render();
     });
-    this.el("terminate-process").addEventListener("click", () => { this.kernel.terminateProcess(this.el("process-select").value); this.render(); });
-    this.el("create-thread").addEventListener("click", () => { this.kernel.createThread(this.el("process-select").value, this.el("thread-name").value || "Worker thread"); this.render(); });
-    this.el("join-thread").addEventListener("click", () => { this.kernel.joinThread(this.el("process-select").value, this.el("thread-select").value); this.render(); });
-    this.el("finish-thread").addEventListener("click", () => { this.kernel.finishThread(this.el("thread-select").value); this.render(); });
-    this.el("request-io").addEventListener("click", () => { this.kernel.requestIO(this.el("process-select").value, this.el("io-duration").value); this.render(); });
-    this.el("yield-cpu").addEventListener("click", () => { this.kernel.yieldCPU(this.el("process-select").value); this.render(); });
+
+    // Existing process controls
+    this.el("terminate-process").addEventListener("click", () => {
+      this.kernel.terminateProcess(this.el("process-select").value);
+      this.render();
+    });
+
+    this.el("create-thread").addEventListener("click", () => {
+      this.kernel.createThread(
+        this.el("process-select").value,
+        this.el("thread-name").value || "Worker thread"
+      );
+      this.render();
+    });
+
+    this.el("join-thread").addEventListener("click", () => {
+      this.kernel.joinThread(
+        this.el("process-select").value,
+        this.el("thread-select").value
+      );
+      this.render();
+    });
+
+    this.el("finish-thread").addEventListener("click", () => {
+      this.kernel.finishThread(this.el("thread-select").value);
+      this.render();
+    });
+
+    this.el("request-io").addEventListener("click", () => {
+      this.kernel.requestIO(
+        this.el("process-select").value,
+        this.el("io-duration").value
+      );
+      this.render();
+    });
+
+    this.el("yield-cpu").addEventListener("click", () => {
+      this.kernel.yieldCPU(this.el("process-select").value);
+      this.render();
+    });
+
+    // PCB table: I/O and Kill buttons
+    this.el("pcb-body").addEventListener("click", event => {
+      const button = event.target.closest("button[data-action]");
+
+      if (!button) return;
+
+      const pid = button.dataset.pid;
+
+      if (button.dataset.action === "io") {
+        const duration = Number(this.el("io-duration").value) || 2;
+        this.kernel.requestIO(pid, duration);
+      }
+
+      else if (button.dataset.action === "kill") {
+        this.kernel.terminateProcess(pid);
+      }
+
+      this.render();
+    });
   }
-  start() { this.pause(); this.timer = setInterval(() => { this.kernel.tick(); this.render(); if (this.kernel.finished) this.pause(); }, 700); }
-  pause() { if (this.timer) clearInterval(this.timer); this.timer = null; }
+
+  start() {
+    this.pause();
+
+    this.timer = setInterval(() => {
+      this.kernel.tick();
+      this.render();
+
+      if (this.kernel.finished) {
+        this.pause();
+      }
+    }, 700);
+  }
+
+  pause() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
   groupGantt(gantt) {
     const groups = [];
 
@@ -90,6 +201,7 @@ class UI {
 
     return groups;
   }
+
   renderProcessEditor() {
     const editableProcesses = this.kernel.processDefinitions.filter(
       p => ["P1", "P2", "P3"].includes(p.pid)
@@ -97,69 +209,213 @@ class UI {
 
     this.el("existing-process-editor").innerHTML =
       editableProcesses.map(p => `
-      <div class="process-editor-card">
-        <strong>${this.esc(p.pid)}</strong>
+        <div class="process-editor-card">
+          <strong>${this.esc(p.pid)}</strong>
 
-        <label>Patient / Process Name
-          <input
-            id="edit-${p.pid}-name"
-            type="text"
-            value="${this.esc(p.name)}"
-          >
-        </label>
+          <label>Patient / Process Name
+            <input
+              id="edit-${p.pid}-name"
+              type="text"
+              value="${this.esc(p.name)}"
+            >
+          </label>
 
-        <label>Arrival Time (AT)
-          <input
-            id="edit-${p.pid}-arrival"
-            type="number"
-            min="0"
-            step="1"
-            value="${p.arrival}"
-          >
-        </label>
+          <label>Arrival Time (AT)
+            <input
+              id="edit-${p.pid}-arrival"
+              type="number"
+              min="0"
+              step="1"
+              value="${p.arrival}"
+            >
+          </label>
 
-        <label>CPU Burst Time (BT)
-          <input
-            id="edit-${p.pid}-burst"
-            type="number"
-            min="1"
-            step="1"
-            value="${p.cpuBurst}"
-          >
-        </label>
+          <label>CPU Burst Time (BT)
+            <input
+              id="edit-${p.pid}-burst"
+              type="number"
+              min="1"
+              step="1"
+              value="${p.cpuBurst}"
+            >
+          </label>
+        </div>
+      `).join("");
+  }
+
+  render(updateSlider = true) {
+    const k = this.kernel;
+    const active = k.processes.filter(
+      p => p.state !== "Terminated"
+    );
+
+    this.renderProcessEditor();
+
+    this.el("mode-indicator").textContent =
+      `${k.mode} Mode · ${
+        k.mode === "Kernel"
+          ? "OS managing / system call"
+          : "User process execution"
+      }`;
+
+    // Ready Queue
+    this.el("ready-queue").innerHTML =
+      k.scheduler.getNames()
+        .map(x => `<span class="chip">${this.esc(x)}</span>`)
+        .join("") || '<span class="muted">Empty</span>';
+
+    // Process Control Block (PCB) List
+    this.el("pcb-body").innerHTML = k.processes.map(p => {
+      const pcValue = Number(p.pc) || 0;
+
+      const pcDisplay =
+        `0x${pcValue.toString(16).toUpperCase().padStart(2, "0")}`;
+
+      const terminated = p.state === "Terminated";
+
+      return `
+        <tr>
+          <td><strong>${this.esc(p.pid)}</strong></td>
+
+          <td>${this.esc(p.name)}</td>
+
+          <td>${p.arrival}</td>
+
+          <td>${p.cpuBurstTotal}</td>
+
+          <td>${p.remaining}</td>
+
+          <td>${p.priority}</td>
+
+          <td><code>${pcDisplay}</code></td>
+
+          <td>
+            <span class="state-badge">
+              ${this.esc(p.state)}
+            </span>
+          </td>
+
+          <td>
+            <button
+              type="button"
+              data-action="io"
+              data-pid="${this.esc(p.pid)}"
+              ${terminated ? "disabled" : ""}
+            >
+              I/O (${Number(this.el("io-duration").value) || 2}t)
+            </button>
+
+            <button
+              type="button"
+              data-action="kill"
+              data-pid="${this.esc(p.pid)}"
+              ${terminated ? "disabled" : ""}
+            >
+              Kill
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    // Thread Control Blocks
+    this.el("threads").innerHTML = k.processes.map(p => `
+      <div class="thread-card">
+        <strong>
+          ${this.esc(p.pid)} · ${this.esc(p.name)}
+        </strong>
+
+        ${p.threads.map(t => `
+          <div class="tcb">
+            <b>${this.esc(t.tid)}</b> —
+            ${this.esc(t.name)} ·
+            State: ${this.esc(t.state)} ·
+            PC: ${t.pc}
+
+            <br>
+
+            <small>
+              Registers: ${this.esc(JSON.stringify(t.registers))}
+            </small>
+
+            <br>
+
+            <small>
+              Shared: ${this.esc(t.sharedResources.join(", "))}
+            </small>
+
+            <br>
+
+            <small>
+              Private: ${this.esc(t.privateResources.join(", "))}
+            </small>
+          </div>
+        `).join("")}
       </div>
     `).join("");
-  }
-  render(updateSlider = true) {
-    const k = this.kernel, active = k.processes.filter(p => p.state !== "Terminated");
-    this.renderProcessEditor();
-    this.el("mode-indicator").textContent = `${k.mode} Mode · ${k.mode === "Kernel" ? "OS managing / system call" : "User process execution"}`;
-    this.el("ready-queue").innerHTML = k.scheduler.getNames().map(x => `<span class="chip">${this.esc(x)}</span>`).join("") || '<span class="muted">Empty</span>';
-    this.el("pcb-body").innerHTML = k.processes.map(p => `<tr><td>${this.esc(p.pid)}</td><td>${this.esc(p.name)}</td><td>${this.esc(p.state)}</td><td>${p.arrival}</td><td>${p.cpuBurstTotal}</td><td>${p.remaining}</td><td><small>${this.esc(JSON.stringify(p.registers))}</small></td><td>${this.esc(p.parent || "—")}</td><td>${this.esc(p.children.join(", ") || "—")}</td></tr>`).join("");
-    this.el("threads").innerHTML = k.processes.map(p => `<div class="thread-card"><strong>${this.esc(p.pid)} · ${this.esc(p.name)}</strong>${p.threads.map(t => `<div class="tcb"><b>${this.esc(t.tid)}</b> — ${this.esc(t.name)} · State: ${this.esc(t.state)} · PC: ${t.pc}<br><small>Registers: ${this.esc(JSON.stringify(t.registers))}</small><br><small>Shared: ${this.esc(t.sharedResources.join(", "))}</small><br><small>Private: ${this.esc(t.privateResources.join(", "))}</small></div>`).join("")}</div>`).join("");
-    const completed = k.processes.filter(p => p.finishTime !== null);
-    const avg = fn => completed.length ? (completed.reduce((sum, p) => sum + fn(p), 0) / completed.length).toFixed(2) : "—";
-    this.el("metrics").innerHTML = `<div class="metric-grid"><div class="metric">Average waiting<strong>${avg(p => p.waitTime)}</strong></div><div class="metric">Average turnaround<strong>${avg(p => p.finishTime - p.arrival)}</strong></div><div class="metric">Average response<strong>${avg(p => p.responseTime ?? 0)}</strong></div></div><p>Context switches: <strong>${k.contextSwitches}</strong></p>`;
-    this.el("kernel-log").innerHTML = k.logs.slice().reverse().map(line => `<div>${this.esc(line)}</div>`).join("");
 
-    const isFCFS = k.algorithm === "FCFS";
+    // Performance Metrics
+    const completed = k.processes.filter(
+      p => p.finishTime !== null
+    );
 
+    const avg = fn =>
+      completed.length
+        ? (
+            completed.reduce((sum, p) => sum + fn(p), 0) /
+            completed.length
+          ).toFixed(2)
+        : "—";
+
+    this.el("metrics").innerHTML = `
+      <div class="metric-grid">
+
+        <div class="metric">
+          Average waiting
+          <strong>${avg(p => p.waitTime)}</strong>
+        </div>
+
+        <div class="metric">
+          Average turnaround
+          <strong>${avg(p => p.finishTime - p.arrival)}</strong>
+        </div>
+
+        <div class="metric">
+          Average response
+          <strong>${avg(p => p.responseTime ?? 0)}</strong>
+        </div>
+
+      </div>
+
+      <p>
+        Context switches:
+        <strong>${k.contextSwitches}</strong>
+      </p>
+    `;
+
+    // Kernel Log
+    this.el("kernel-log").innerHTML =
+      k.logs.slice().reverse()
+        .map(line => `<div>${this.esc(line)}</div>`)
+        .join("");
+
+    // Gantt Chart
     const ganttGroups = this.groupGantt(k.gantt);
     const ganttElement = this.el("gantt");
 
     ganttElement.classList.add("grouped-gantt");
 
     ganttElement.innerHTML = ganttGroups.map((group, i) => `
-  <div
-    class="gantt-cell ${group.pid ? "" : "idle"}"
-    data-index="${i}"
-    style="--duration: ${group.end - group.start}"
-    title="${this.esc(group.cells.map(c => c.reason).join(" "))}"
-  >
-    <strong>${this.esc(group.pid || "IDLE")}</strong>
-    <small>${group.start} – ${group.end}</small>
-  </div>
-`).join("");
+      <div
+        class="gantt-cell ${group.pid ? "" : "idle"}"
+        data-index="${i}"
+        style="--duration: ${group.end - group.start}"
+        title="${this.esc(group.cells.map(c => c.reason).join(" "))}"
+      >
+        <strong>${this.esc(group.pid || "IDLE")}</strong>
+        <small>${group.start} – ${group.end}</small>
+      </div>
+    `).join("");
 
     ganttElement.querySelectorAll(".gantt-cell").forEach(el => {
       el.addEventListener("click", () => {
@@ -174,6 +430,7 @@ class UI {
       });
     });
 
+    // Scheduling Table
     const schedulingTable = this.el("scheduling-table-wrap");
 
     schedulingTable.hidden = false;
@@ -183,28 +440,79 @@ class UI {
         const completed = p.finishTime !== null;
 
         const ct = completed ? p.finishTime : "—";
+
         const tat = completed
           ? p.finishTime - p.arrival
           : "—";
 
         return `
-      <tr>
-        <td>${this.esc(p.pid)} – ${this.esc(p.name)}</td>
-        <td>${p.arrival}</td>
-        <td>${p.cpuBurstTotal}</td>
-        <td>${ct}</td>
-        <td>${tat}</td>
-        <td>${p.waitTime}</td>
-      </tr>
-    `;
+          <tr>
+            <td>${this.esc(p.pid)} – ${this.esc(p.name)}</td>
+            <td>${p.arrival}</td>
+            <td>${p.cpuBurstTotal}</td>
+            <td>${ct}</td>
+            <td>${tat}</td>
+            <td>${p.waitTime}</td>
+          </tr>
+        `;
       }).join("");
 
-    const processOptions = k.processes.map(p => `<option value="${this.esc(p.pid)}">${this.esc(p.pid)} — ${this.esc(p.name)} (${this.esc(p.state)})</option>`).join("");
-    ["process-select", "parent-process"].forEach(id => { const node = this.el(id), old = node.value; node.innerHTML = (id === "parent-process" ? '<option value="">No parent (independent)</option>' : "") + processOptions; if ([...node.options].some(o => o.value === old)) node.value = old; });
-    const threads = k.processes.flatMap(p => p.threads.map(t => ({ ...t, label: `${t.tid} — ${t.name} (${t.state})` })));
-    const threadSelect = this.el("thread-select"), oldThread = threadSelect.value; threadSelect.innerHTML = threads.map(t => `<option value="${this.esc(t.tid)}">${this.esc(t.label)}</option>`).join(""); if (threads.some(t => t.tid === oldThread)) threadSelect.value = oldThread;
-    if (updateSlider) { const slider = this.el("slider"); slider.max = Math.max(0, k.history.length - 1); slider.value = slider.max; }
+    // Process Selection Dropdowns
+    const processOptions = k.processes.map(p => `
+      <option value="${this.esc(p.pid)}">
+        ${this.esc(p.pid)} — ${this.esc(p.name)}
+        (${this.esc(p.state)})
+      </option>
+    `).join("");
+
+    ["process-select", "parent-process"].forEach(id => {
+      const node = this.el(id);
+      const old = node.value;
+
+      node.innerHTML =
+        (id === "parent-process"
+          ? '<option value="">No parent (independent)</option>'
+          : "") + processOptions;
+
+      if ([...node.options].some(o => o.value === old)) {
+        node.value = old;
+      }
+    });
+
+    // Thread Selection Dropdown
+    const threads = k.processes.flatMap(p =>
+      p.threads.map(t => ({
+        ...t,
+        label: `${t.tid} — ${t.name} (${t.state})`
+      }))
+    );
+
+    const threadSelect = this.el("thread-select");
+    const oldThread = threadSelect.value;
+
+    threadSelect.innerHTML = threads.map(t => `
+      <option value="${this.esc(t.tid)}">
+        ${this.esc(t.label)}
+      </option>
+    `).join("");
+
+    if (threads.some(t => t.tid === oldThread)) {
+      threadSelect.value = oldThread;
+    }
+
+    // Time Slider
+    if (updateSlider) {
+      const slider = this.el("slider");
+      slider.max = Math.max(0, k.history.length - 1);
+      slider.value = slider.max;
+    }
+
     this.el("time-label").textContent = `Time ${k.time}`;
-    this.el("explanation").textContent = k.finished ? "All processes have completed." : "Select a Gantt chart block to inspect what happened.";
+
+    this.el("explanation").textContent =
+      k.finished
+        ? "All processes have completed."
+        : "Select a Gantt chart block to inspect what happened.";
   }
 }
+
