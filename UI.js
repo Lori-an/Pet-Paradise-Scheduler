@@ -10,6 +10,10 @@ class UI {
     this.render();
   }
 
+  updateViewSwitch() {
+    this.el("os-view")?.classList.toggle("active", this.view === "OS");
+    this.el("story-view")?.classList.toggle("active", this.view === "Story");
+  }
   el(id) {
     return document.getElementById(id);
   }
@@ -277,11 +281,26 @@ class UI {
         .join("") || '<span class="muted">Empty</span>';
 
     // Process Control Block (PCB) List.
+    const priorityStoryMap = {
+      1: "Urgent",
+      2: "Routine",
+      3: "Low"
+    };
+    const ioDurationLabel = Number(this.el("io-duration").value) || 2;
+    const ioActionPrefix = this.view === "Story" ? "Hold" : "I/O";
+
     this.el("pcb-body").innerHTML = k.processes.map(p => {
       const pcValue = Number(p.pc) || 0;
 
       const pcDisplay =
-        `0x${pcValue.toString(16).toUpperCase().padStart(2, "0")}`;
+        this.view === "Story"
+          ? `Step ${pcValue}`
+          : `0x${pcValue.toString(16).toUpperCase().padStart(2, "0")}`;
+
+      const priorityDisplay =
+        this.view === "Story"
+          ? (priorityStoryMap[p.priority] ?? `Priority ${p.priority}`)
+          : p.priority;
 
       const terminated = p.state === "Terminated";
 
@@ -297,9 +316,9 @@ class UI {
 
           <td>${p.remaining}</td>
 
-          <td>${p.priority}</td>
+          <td>${this.esc(priorityDisplay)}</td>
 
-          <td><code>${pcDisplay}</code></td>
+          <td><code>${this.esc(pcDisplay)}</code></td>
 
           <td>
             <span class="state-badge">
@@ -314,7 +333,7 @@ class UI {
               data-pid="${this.esc(p.pid)}"
               ${terminated ? "disabled" : ""}
             >
-              I/O (${Number(this.el("io-duration").value) || 2}t)
+            ${this.view === "Story" ? ioActionPrefix : `${ioActionPrefix} (${ioDurationLabel}t)`}
             </button>
 
             <button
@@ -323,13 +342,13 @@ class UI {
               data-pid="${this.esc(p.pid)}"
               ${terminated ? "disabled" : ""}
             >
-              Kill
+            ${this.view === "Story" ? "Discharge" : "Kill"}
+          
             </button>
           </td>
         </tr>
       `;
     }).join("");
-
     // Thread Control Blocks.
     this.el("threads").innerHTML = k.processes.map(p => `
       <div class="thread-card">
@@ -527,7 +546,9 @@ class UI {
         : "Select a Gantt chart block to inspect what happened.";
 
     this.applyViewLabels();
-  }
+
+}
+  
 
   applyViewLabels() {
     const translations = [
