@@ -1009,3 +1009,25 @@ footer span {
         grid-template-columns: 1fr;
     }
 }
+.view-switch {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  background: #e5e7eb;
+  border-radius: 10px;
+}
+
+.view-option {
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: transparent;
+  color: #374151;
+  font-weight: 600;
+}
+
+.view-option.active {
+  background: #0f766e;
+  color: white;
+}
