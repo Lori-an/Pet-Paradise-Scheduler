@@ -3,6 +3,8 @@ class UI {
   constructor(kernel) {
     this.kernel = kernel;
     this.view = "OS";
+    this.originalTextNodes = new WeakMap();
+    this.originalAttributes = new WeakMap();
     this.bind();
     this.updateViewSwitch();
     this.render();
@@ -45,8 +47,7 @@ class UI {
       this.render();
     });
 
-    
-    // Edit existing processes
+    // Switch between OS and Story View.
     this.el("os-view").addEventListener("click", () => {
       this.view = "OS";
       this.updateViewSwitch();
@@ -59,7 +60,7 @@ class UI {
       this.render();
     });
 
-    // Apply changes to existing processes
+    // Apply changes to existing patient tasks.
     this.el("apply-process-edits").addEventListener("click", () => {
       const edits = this.kernel.processDefinitions
         .filter(p => ["P1", "P2", "P3"].includes(p.pid))
@@ -86,8 +87,7 @@ class UI {
       this.render();
     });
 
-
-    // Create a new process
+    // Create a new process.
     this.el("create-process").addEventListener("click", () => {
       const name = this.el("new-name").value.trim() || "New patient";
       const arrival = Number(this.el("new-arrival").value);
@@ -108,7 +108,7 @@ class UI {
       this.render();
     });
 
-    // Existing process controls
+    // Existing process controls.
     this.el("terminate-process").addEventListener("click", () => {
       this.kernel.terminateProcess(this.el("process-select").value);
       this.render();
@@ -148,7 +148,7 @@ class UI {
       this.render();
     });
 
-    // PCB table: I/O and Kill buttons
+    // PCB table: I/O and Kill buttons.
     this.el("pcb-body").addEventListener("click", event => {
       const button = event.target.closest("button[data-action]");
 
@@ -254,37 +254,9 @@ class UI {
         </div>
       `).join("");
   }
-  getViewLabels() {
-  if (this.view === "OS") {
-    return {
-      readyQueue: "Ready Queue",
-      cpu: "CPU",
-      process: "Process",
-      waiting: "Waiting State",
-      running: "Running State",
-      terminated: "Terminated State",
-      pcb: "Process Control Block (PCB)",
-      threads: "Threads (TCB)",
-      contextSwitch: "Context Switching"
-    };
-  }
-
-  return {
-    readyQueue: "Waiting Room",
-    cpu: "Veterinarian",
-    process: "Patient Request",
-    waiting: "Waiting for Treatment",
-    running: "Under Examination",
-    terminated: "Treatment Completed",
-    pcb: "Patient Records",
-    threads: "Care Team",
-    contextSwitch: "Switching Between Patients"
-  };
-  }
 
   render(updateSlider = true) {
     const k = this.kernel;
-    const labels = this.getViewLabels();
     const active = k.processes.filter(
       p => p.state !== "Terminated"
     );
@@ -298,13 +270,13 @@ class UI {
           : "User process execution"
       }`;
 
-    // Ready Queue
+    // Ready Queue.
     this.el("ready-queue").innerHTML =
       k.scheduler.getNames()
         .map(x => `<span class="chip">${this.esc(x)}</span>`)
         .join("") || '<span class="muted">Empty</span>';
 
-    // Process Control Block (PCB) List
+    // Process Control Block (PCB) List.
     this.el("pcb-body").innerHTML = k.processes.map(p => {
       const pcValue = Number(p.pc) || 0;
 
@@ -358,7 +330,7 @@ class UI {
       `;
     }).join("");
 
-    // Thread Control Blocks
+    // Thread Control Blocks.
     this.el("threads").innerHTML = k.processes.map(p => `
       <div class="thread-card">
         <strong>
@@ -394,7 +366,7 @@ class UI {
       </div>
     `).join("");
 
-    // Performance Metrics
+    // Performance Metrics.
     const completed = k.processes.filter(
       p => p.finishTime !== null
     );
@@ -433,13 +405,13 @@ class UI {
       </p>
     `;
 
-    // Kernel Log
+    // Kernel Log.
     this.el("kernel-log").innerHTML =
       k.logs.slice().reverse()
         .map(line => `<div>${this.esc(line)}</div>`)
         .join("");
 
-    // Gantt Chart
+    // Gantt Chart.
     const ganttGroups = this.groupGantt(k.gantt);
     const ganttElement = this.el("gantt");
 
@@ -466,11 +438,11 @@ class UI {
             ? group.cells.map(c => c.reason).join(" ")
             : group.pid
               ? `${group.name}: clinic work was performed from time ${group.start} to ${group.end}.`
-              : `The clinic CPU was idle from time ${group.start} to ${group.end}.`;
+              : `The clinic treatment unit was available from time ${group.start} to ${group.end}.`;
       });
     });
 
-    // Scheduling Table
+    // Scheduling Table.
     const schedulingTable = this.el("scheduling-table-wrap");
 
     schedulingTable.hidden = false;
@@ -497,7 +469,7 @@ class UI {
         `;
       }).join("");
 
-    // Process Selection Dropdowns
+    // Process Selection Dropdowns.
     const processOptions = k.processes.map(p => `
       <option value="${this.esc(p.pid)}">
         ${this.esc(p.pid)} — ${this.esc(p.name)}
@@ -519,7 +491,7 @@ class UI {
       }
     });
 
-    // Thread Selection Dropdown
+    // Thread Selection Dropdown.
     const threads = k.processes.flatMap(p =>
       p.threads.map(t => ({
         ...t,
@@ -540,7 +512,7 @@ class UI {
       threadSelect.value = oldThread;
     }
 
-    // Time Slider
+    // Time Slider.
     if (updateSlider) {
       const slider = this.el("slider");
       slider.max = Math.max(0, k.history.length - 1);
@@ -553,17 +525,151 @@ class UI {
       k.finished
         ? "All processes have completed."
         : "Select a Gantt chart block to inspect what happened.";
-  }
-    updateViewSwitch() {
-    this.el("os-view").classList.toggle(
-      "active",
-      this.view === "OS"
-    );
-  
-    this.el("story-view").classList.toggle(
-      "active",
-      this.view === "Story"
-    );
-  }
-}
 
+    this.applyViewLabels();
+  }
+
+  applyViewLabels() {
+    const translations = [
+      ["CPU Treatment Timeline", "Clinic Treatment Timeline"],
+      ["Each block represents one time unit of CPU service.", "Each block represents one time unit of treatment."],
+      ["Context switch: CPU assigned to", "Treatment handoff: treatment unit assigned to"],
+      ["arrived and entered Ready", "arrived and joined the waiting room"],
+      ["used its time quantum and was preempted", "finished its treatment slot and returned to the waiting room"],
+      ["requested I/O and entered Waiting", "requested external care and is awaiting care"],
+      ["completed requested I/O and returned to Ready", "completed external care and returned to the waiting room"],
+      ["executed one CPU unit", "completed one treatment unit"],
+      ["CPU was idle", "the treatment unit was available"],
+      ["OS managing / system call", "clinic management / clinic action"],
+      ["User process execution", "patient care in progress"],
+      ["Average turnaround", "Average total treatment time"],
+      ["Average response", "Average response time"],
+      ["Context switches", "Treatment handoffs"],
+      ["Scheduling Results", "Treatment Summary"],
+      ["Arrival, burst, completion, turnaround, and waiting times.", "Arrival, treatment duration, completion, total time, and waiting times."],
+      ["Why this scheduling decision?", "Why this treatment order?"],
+      ["Edit Existing Processes", "Edit Patient Tasks"],
+      ["Change the patient name, arrival time, and CPU burst before running the simulation.", "Change the patient name, arrival time, and treatment duration before running the simulation."],
+      ["Apply Process Changes", "Apply Patient Task Changes"],
+      ["Clinic System Calls", "Clinic Actions"],
+      ["Perform kernel operations while the simulation is running.", "Perform clinic operations while the simulation is running."],
+      ["Register a Patient Process", "Register a Patient Task"],
+      ["Patient / process name", "Patient / task name"],
+      ["CPU Burst Time", "Treatment Duration"],
+      ["Parent process", "Parent patient task"],
+      ["Care Team & Process Actions", "Care Team & Patient Task Actions"],
+      ["Selected process", "Selected patient task"],
+      ["Selected thread", "Selected care-team member"],
+      ["New thread name", "New care-team member name"],
+      ["I/O duration", "External care duration"],
+      ["Join thread", "Wait for team member"],
+      ["Finish thread", "Finish team member task"],
+      ["Request I/O", "Request external care"],
+      ["Yield CPU", "Release treatment unit"],
+      ["Terminate process", "Complete patient task"],
+      ["Ready queue · processes waiting for CPU time", "Patients waiting for treatment"],
+      ["Scheduling averages and context switches", "Treatment timing averages and handoffs"],
+      ["Patient Process Records", "Patient Task Records"],
+      ["Process Control Block", "Patient Task Record"],
+      ["current process details", "current patient task details"],
+      ["Care Team Directory", "Care Team Directory"],
+      ["Threads, their states, and shared or private resources.", "Care-team members, their states, and shared or individual resources."],
+      ["Kernel Activity Log", "Clinic Activity Log"],
+      ["System calls, scheduling decisions, and process events.", "Clinic actions, treatment decisions, and patient task events."],
+      ["Simulation Controls", "Clinic Controls"],
+      ["Scheduling algorithm", "Treatment scheduling"],
+      ["Kernel Mode", "Clinic Management Mode"],
+      ["User Mode", "Care Delivery Mode"],
+      ["Context switch", "Treatment handoff"],
+      ["Processes", "Patient Tasks"],
+      ["processes", "patient tasks"],
+      ["Process", "Patient Task"],
+      ["process", "patient task"],
+      ["Threads", "Care Team Members"],
+      ["threads", "care-team members"],
+      ["Thread", "Care Team Member"],
+      ["thread", "care-team member"],
+      ["CPU", "treatment unit"],
+      ["IDLE", "AVAILABLE"],
+      ["Running", "Under Treatment"],
+      ["Waiting", "Awaiting Care"],
+      ["Terminated", "Completed"],
+      ["Ready", "Awaiting Treatment"],
+      ["New", "Registered"],
+    ];
+
+    const headerTranslations = {
+      "PID": "PATIENT ID",
+      "NAME": "PATIENT",
+      "ARRIVAL": "ARRIVAL",
+      "BURST": "TREATMENT",
+      "REMAINING": "TIME LEFT",
+      "PRIORITY": "PRIORITY",
+      "PC": "STEP",
+      "STATE": "STATUS",
+      "ACTIONS": "ACTIONS",
+      "Process": "Patient Task",
+      "AT": "ARRIVAL",
+      "BT": "TREATMENT",
+      "CT / ET": "COMPLETION",
+      "TAT": "TOTAL TIME",
+      "WT": "WAITING"
+    };
+
+    const translate = value => {
+      if (this.view !== "Story") return value;
+
+      const trimmed = value.trim();
+
+      if (Object.prototype.hasOwnProperty.call(headerTranslations, trimmed)) {
+        return value.replace(trimmed, headerTranslations[trimmed]);
+      }
+
+      let result = value;
+
+      for (const [from, to] of translations) {
+        const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        result = result.replace(new RegExp(escaped, "gi"), to);
+      }
+
+      return result;
+    };
+
+    // Translate visible text only.
+    // IDs, values, calculations, and program data stay untouched.
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT
+    );
+
+    let node;
+
+    while ((node = walker.nextNode())) {
+      const parentTag = node.parentElement?.tagName;
+
+      if (["SCRIPT", "STYLE", "NOSCRIPT"].includes(parentTag)) continue;
+
+      if (!this.originalTextNodes.has(node)) {
+        this.originalTextNodes.set(node, node.nodeValue);
+      }
+
+      node.nodeValue = translate(
+        this.originalTextNodes.get(node)
+      );
+    }
+
+    // Translate placeholders, titles, and accessibility labels.
+    document.querySelectorAll(
+      "[placeholder], [title], [aria-label]"
+    ).forEach(element => {
+      if (!this.originalAttributes.has(element)) {
+        this.originalAttributes.set(element, {
+          placeholder: element.getAttribute("placeholder"),
+          title: element.getAttribute("title"),
+          ariaLabel: element.getAttribute("aria-label")
+        });
+      }
+
+      const original = this.originalAttributes.get(element);
+
+      if (original.pl
