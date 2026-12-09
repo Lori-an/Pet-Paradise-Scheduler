@@ -672,4 +672,46 @@ class UI {
 
       const original = this.originalAttributes.get(element);
 
-      if (original.pl
+            if (this.view === "Story") {
+        if (original.placeholder !== null) {
+          element.setAttribute(
+            "placeholder",
+            translate(original.placeholder)
+          );
+        }
+
+        if (original.title !== null) {
+          element.setAttribute(
+            "title",
+            translate(original.title)
+          );
+        }
+
+        if (original.ariaLabel !== null) {
+          element.setAttribute(
+            "aria-label",
+            translate(original.ariaLabel)
+          );
+        }
+      } else {
+        if (original.placeholder !== null) {
+          element.setAttribute("placeholder", original.placeholder);
+        } else {
+          element.removeAttribute("placeholder");
+        }
+
+        if (original.title !== null) {
+          element.setAttribute("title", original.title);
+        } else {
+          element.removeAttribute("title");
+        }
+
+        if (original.ariaLabel !== null) {
+          element.setAttribute("aria-label", original.ariaLabel);
+        } else {
+          element.removeAttribute("aria-label");
+        }
+      }
+    });
+  }
+}
