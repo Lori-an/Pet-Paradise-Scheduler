@@ -61,6 +61,36 @@
         <label class="time-machine"><span>⏱ Time Machine</span><input type="range" id="slider" min="0" max="0"
             value="0"><strong id="time-label">Time 0</strong></label>
       </section>
+
+      <section class="panel pcb-panel">
+        <div class="section-heading">
+          <div class="heading-with-icon"><span class="section-icon">📋</span>
+            <div>
+              <h2>Patient Process Records <span class="os-label">PCB</span></h2>
+              <p class="section-description">Process Control Block · current process details</p>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>PID</th>
+                <th>NAME</th>
+                <th>ARRIVAL</th>
+                <th>BURST</th>
+                <th>REMAINING</th>
+                <th>PRIORITY</th>
+                <th>PC</th>
+                <th>STATE</th>
+                <th>ACTIONS</th>
+              </tr>
+          </thead>
+          <tbody id="pcb-body"></tbody>
+          </table>
+        </div>
+      </section>
+
       <section class="panel timeline-panel">
         <div class="section-heading">
           <div class="heading-with-icon"><span class="section-icon">▥</span>
@@ -207,34 +237,7 @@
         </section>
       </div>
 
-      <section class="panel pcb-panel">
-        <div class="section-heading">
-          <div class="heading-with-icon"><span class="section-icon">📋</span>
-            <div>
-              <h2>Patient Process Records <span class="os-label">PCB</span></h2>
-              <p class="section-description">Process Control Block · current process details</p>
-            </div>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>PID</th>
-                <th>NAME</th>
-                <th>ARRIVAL</th>
-                <th>BURST</th>
-                <th>REMAINING</th>
-                <th>PRIORITY</th>
-                <th>PC</th>
-                <th>STATE</th>
-                <th>ACTIONS</th>
-              </tr>
-          </thead>
-          <tbody id="pcb-body"></tbody>
-          </table>
-        </div>
-      </section>
+      
 
       <section class="panel threads-panel">
         <div class="section-heading">
