@@ -247,9 +247,37 @@ class UI {
         </div>
       `).join("");
   }
+  getViewLabels() {
+  if (this.view === "OS") {
+    return {
+      readyQueue: "Ready Queue",
+      cpu: "CPU",
+      process: "Process",
+      waiting: "Waiting State",
+      running: "Running State",
+      terminated: "Terminated State",
+      pcb: "Process Control Block (PCB)",
+      threads: "Threads (TCB)",
+      contextSwitch: "Context Switching"
+    };
+  }
+
+  return {
+    readyQueue: "Waiting Room",
+    cpu: "Veterinarian",
+    process: "Patient Request",
+    waiting: "Waiting for Treatment",
+    running: "Under Examination",
+    terminated: "Treatment Completed",
+    pcb: "Patient Records",
+    threads: "Care Team",
+    contextSwitch: "Switching Between Patients"
+  };
+  }
 
   render(updateSlider = true) {
     const k = this.kernel;
+    const labels = this.getViewLabels();
     const active = k.processes.filter(
       p => p.state !== "Terminated"
     );
