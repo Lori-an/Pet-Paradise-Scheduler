@@ -198,14 +198,12 @@
               </div>
             </div>
             <label>Selected process <select id="process-select"></select></label>
-            <label>Selected thread <select id="thread-select"></select></label>
-            <label>New thread name <input id="thread-name" value="Assistant thread"></label>
             <label>I/O duration (ticks) <input id="io-duration" type="number" min="1" value="2"></label>
-            <div class="action-buttons"><button id="create-thread" class="btn btn-secondary">＋ Thread</button><button
-                id="join-thread" class="btn btn-secondary">Join thread</button><button id="finish-thread"
-                class="btn btn-secondary">Finish thread</button><button id="request-io"
-                class="btn btn-secondary">Request I/O</button><button id="yield-cpu" class="btn btn-secondary">Yield
-                CPU</button><button id="terminate-process" class="btn btn-danger">Terminate process</button></div>
+            <div class="action-buttons">
+                <button id="request-io" class="btn btn-secondary">Request I/O</button>
+                <button id="yield-cpu" class="btn btn-secondary">Yield CPU</button>
+                <button id="terminate-process" class="btn btn-danger">Terminate process</button>
+            </div>
             <p class="helper-note">I/O and Yield require the selected process to be Running. Join makes the selected
               process wait until the chosen thread finishes.</p>
           </div>
