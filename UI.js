@@ -117,28 +117,7 @@ class UI {
       this.kernel.terminateProcess(this.el("process-select").value);
       this.render();
     });
-
-    this.el("create-thread").addEventListener("click", () => {
-      this.kernel.createThread(
-        this.el("process-select").value,
-        this.el("thread-name").value || "Worker thread"
-      );
-      this.render();
-    });
-
-    this.el("join-thread").addEventListener("click", () => {
-      this.kernel.joinThread(
-        this.el("process-select").value,
-        this.el("thread-select").value
-      );
-      this.render();
-    });
-
-    this.el("finish-thread").addEventListener("click", () => {
-      this.kernel.finishThread(this.el("thread-select").value);
-      this.render();
-    });
-
+    
     this.el("request-io").addEventListener("click", () => {
       this.kernel.requestIO(
         this.el("process-select").value,
